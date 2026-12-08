@@ -4,21 +4,41 @@ Membaca jadwal harian dari MPR Blog (Google Sheets)
 """
 
 import os
+import json
+import base64
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 
 SCOPES = ['https://www.googleapis.com/auth/spreadsheets.readonly']
 
 class MPRReader:
-    def __init__(self, sa_key_path=None):
-        # Priority: 1) passed param, 2) SA_KEY_PATH env (set by app.py), 3) GOOGLE_SA_KEY_PATH env, 4) default
-        default_path = os.getenv('SA_KEY_PATH') or os.getenv('GOOGLE_SA_KEY_PATH') or 'sa-key.json'
-        self.sa_key_path = sa_key_path or default_path
+    def __init__(self, sa_key_path=None, sa_key_info=None):
+        """
+        sa_key_path: path ke file JSON service account
+        sa_key_info: dict dari service account (dari env var)
+        """
+        self.sa_key_path = sa_key_path
+        self.sa_key_info = sa_key_info
         self.service = None
+        if not sa_key_path and not sa_key_info:
+            # Fallback: coba baca dari env var atau file default
+            b64 = os.getenv('GOOGLE_SA_KEY_B64')
+            if b64:
+                try:
+                    self.sa_key_info = json.loads(base64.b64decode(b64).decode())
+                except:
+                    pass
+            self.sa_key_path = os.getenv('SA_KEY_PATH') or os.getenv('GOOGLE_SA_KEY_PATH') or 'sa-key.json'
     
     def _auth(self):
-        creds = service_account.Credentials.from_service_account_file(
-            self.sa_key_path, scopes=SCOPES)
+        if self.sa_key_info:
+            # Auth via dict (no file needed)
+            creds = service_account.Credentials.from_service_account_info(
+                self.sa_key_info, scopes=SCOPES)
+        else:
+            # Auth via file
+            creds = service_account.Credentials.from_service_account_file(
+                self.sa_key_path, scopes=SCOPES)
         self.service = build('sheets', 'v4', credentials=creds)
     
     def read_mpr(self, sheet_id=None):
