@@ -213,27 +213,6 @@ Hanya output JSON, tanpa teks lain."""
             resp = requests.post(url2, headers=headers2, json=data, timeout=120)
         
         if resp.status_code != 200:
-            url,
-            headers={
-                'Authorization': f'Bearer {api_key}',
-                'Content-Type': 'application/json',
-                'HTTP-Referer': 'https://satupersen.net',
-                'X-Title': 'Blog Generator Satu Persen',
-                **extra_headers
-            },
-            json={
-                'model': self.model,
-                'messages': [
-                    {'role': 'system', 'content': 'Kamu adalah penulis blog profesional. Output HANYA JSON. Tidak ada teks lain.'},
-                    {'role': 'user', 'content': prompt}
-                ],
-                'temperature': 0.7,
-                'max_tokens': 3000
-            },
-            timeout=120
-        )
-        
-        if resp.status_code != 200:
             raise Exception(f"OpenRouter API {resp.status_code}: {resp.text[:200]}")
         
         result = resp.json()
