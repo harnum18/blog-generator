@@ -473,6 +473,28 @@ def manual_generate():
     return redirect(url_for('cron_daily'))
 
 
+@app.route('/debug-ai')
+def debug_ai():
+    """Test AI langsung untuk debug."""
+    try:
+        import time
+        start = time.time()
+        from agents.draft_writer import DraftWriter
+        w = DraftWriter('v1')
+        topic = {'produk': 'Psikotes', 'topik': 'Psikotes Rekrutmen'}
+        draft = w.write_draft(topic)
+        elapsed = time.time() - start
+        return {
+            'elapsed_seconds': round(elapsed, 1),
+            'title': draft['title'],
+            'is_ai': draft.get('generated_at', '') != '',
+            'key_available': w.api_key[:15] + '...' if w.api_key and len(w.api_key) > 15 else 'no/empty'
+        }
+    except Exception as e:
+        import traceback
+        return {'error': str(e), 'traceback': traceback.format_exc()}, 500
+
+
 @app.route('/health')
 def health():
     return {
