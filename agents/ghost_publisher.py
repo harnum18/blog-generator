@@ -72,9 +72,18 @@ class GhostPublisher:
             'Accept-Version': 'v3'
         }
         
+        # Ghost v3 perlu mobiledoc, bukan html langsung
+        mobiledoc = json.dumps({
+            'version': '0.3.1',
+            'markups': [],
+            'atoms': [],
+            'cards': [['html', {'html': content_html}]],
+            'sections': [[10, [0]]]
+        })
+        
         post = {
             'title': title,
-            'html': content_html,
+            'mobiledoc': mobiledoc,
             'status': status,
         }
         
@@ -129,6 +138,54 @@ class GhostPublisher:
                          tags=None, status='draft', banner_url=None):
         return self.create_post(title, content, slug, meta_description,
                                tags, status, banner_url)
+    
+    def list_posts(self, limit=30, status=None):
+        """
+        List posts from Ghost Admin API.
+        status: None (all), 'draft', 'published'
+        """
+        token = self._generate_token()
+        if not token:
+            return []
+        
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': f'Ghost {token}',
+            'Accept-Version': 'v3'
+        }
+        
+        params = {
+            'limit': limit,
+            'order': 'created_at DESC',
+            'fields': 'id,title,slug,status,created_at'
+        }
+        if status:
+            params['filter'] = f'status:{status}'
+        
+        try:
+            response = requests.get(
+                f'{self.url}/ghost/api/v3/admin/posts/',
+                headers=headers,
+                params=params,
+                timeout=15
+            )
+            if response.status_code == 200:
+                data = response.json()
+                posts = []
+                for p in data.get('posts', []):
+                    posts.append({
+                        'id': p.get('id', ''),
+                        'title': p.get('title', ''),
+                        'slug': p.get('slug', ''),
+                        'status': p.get('status', ''),
+                        'ghost_link': f"https://hantu.satupersen.net/ghost/#/editor/post/{p.get('id', '')}",
+                        'created_at': p.get('created_at', '')
+                    })
+                return posts
+            return []
+        except Exception as e:
+            print(f"Error listing posts: {e}")
+            return []
 
 
 class LarkNotifier:

@@ -134,33 +134,17 @@ def dashboard():
     except Exception as e:
         total_target = 20
     
-    # Fetch articles from Ghost Content API
+    # Fetch articles from Ghost Admin API (includes drafts)
     ghost_articles = []
-    content_key = os.getenv('GHOST_CONTENT_API_KEY', 'd59480ff5b4553faf80360cd17')
-    ghost_url = os.getenv('GHOST_URL', 'https://hantu.satupersen.net')
-    
     try:
-        resp = requests.get(
-            f'{ghost_url}/ghost/api/v3/content/posts/',
-            params={
-                'key': content_key,
-                'limit': 30,
-                'order': 'published_at DESC',
-                'fields': 'id,title,slug,status,published_at,url'
-            },
-            timeout=10
-        )
-        if resp.status_code == 200:
-            data = resp.json()
-            for p in data.get('posts', []):
-                ghost_id = p.get('id', '')
-                ghost_articles.append({
-                    'title': p.get('title', ''),
-                    'ghost_link': f'https://hantu.satupersen.net/ghost/#/editor/post/{ghost_id}',
-                    'status': p.get('status', 'draft'),
-                    'date': (p.get('published_at') or p.get('created_at', ''))[:10],
-                    'topic_topik': ''
-                })
+        posts = ghost_publisher.list_posts(limit=10)
+        for p in posts:
+            ghost_articles.append({
+                'title': p.get('title', ''),
+                'ghost_link': p.get('ghost_link', ''),
+                'status': p.get('status', 'draft'),
+                'topic_topik': ''
+            })
     except Exception as e:
         pass
     
