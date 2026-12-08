@@ -477,6 +477,7 @@ def cron_daily():
 
 
 @app.route('/manual-generate', methods=['GET', 'POST'])
+@login_required
 def manual_generate():
     """Buat Blog Baru: pilih produk + tulis brief, generate artikel."""
     if request.method == 'GET':
@@ -522,6 +523,7 @@ def manual_generate():
 
 
 @app.route('/edit-template', methods=['GET', 'POST'])
+@login_required
 def edit_template():
     """Ganti Template: lihat + edit template artikel."""
     template_files = sorted(os.listdir(TEMPLATE_ARTIKEL_DIR)) if os.path.exists(TEMPLATE_ARTIKEL_DIR) else []
