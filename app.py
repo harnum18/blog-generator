@@ -356,13 +356,93 @@ def switch_template():
     return redirect(url_for('dashboard'))
 
 
+@app.route('/cron/daily')
+def cron_daily():
+    """
+    Cron harian (05:00 WIB) — Generate artikel, post ke Ghost sebagai draft, kirim Lark.
+    Dipanggil oleh Vercel Cron Jobs.
+    """
+    start_time = datetime.now()
+    keys = api_keys_ready()
+    
+    if not keys['ai']:
+        return {'error': 'AI API Key belum diset'}, 400
+    
+    try:
+        # 1. Baca MPR
+        topics = mpr_reader.get_today_topics()
+        if not topics:
+            return {'message': 'Tidak ada topik untuk hari ini'}, 200
+        
+        total = len(topics)
+        success = 0
+        failed = 0
+        skipped = 0
+        articles_list = []
+        
+        # 2. Generate & publish ke Ghost
+        for topic in topics:
+            try:
+                draft = draft_writer.write_draft(topic, api_key=os.getenv('OPENROUTER_API_KEY'))
+                
+                # Post ke Ghost sebagai draft
+                ghost_result = ghost_publisher.create_post_sync(
+                    title=draft['title'],
+                    content=draft['content'],
+                    slug=draft['slug'],
+                    meta_description=draft.get('meta_description', ''),
+                    tags=[draft.get('segment', '')],
+                    status='draft'
+                )
+                
+                if ghost_result.get('success'):
+                    articles_list.append({
+                        'title': draft['title'],
+                        'ghost_post_id': ghost_result.get('post_id', ''),
+                        'segment': draft.get('segment', '')
+                    })
+                    success += 1
+                else:
+                    failed += 1
+                    
+            except Exception as e:
+                failed += 1
+        
+        # 3. Kirim ke Lark
+        duration_seconds = int((datetime.now() - start_time).total_seconds())
+        duration_str = f"{duration_seconds // 60}m {duration_seconds % 60}s"
+        
+        if keys['lark'] and articles_list:
+            lark_notifier.send_batch_summary({
+                'date': datetime.now().strftime('%A, %d %b %Y'),
+                'total': total,
+                'success': success,
+                'articles': articles_list,
+                'skipped': skipped,
+                'duration': duration_str
+            })
+        
+        return {
+            'message': 'Daily cron completed',
+            'total': total,
+            'success': success,
+            'failed': failed,
+            'skipped': skipped,
+            'duration': duration_str,
+            'larx_notified': keys['lark']
+        }, 200
+        
+    except Exception as e:
+        return {'error': str(e)}, 500
+
+
 @app.route('/health')
 def health():
     return {
         'status': 'ok',
         'template_version': TEMPLATE_VERSION,
         'articles': len(articles_db),
-        'sessions': len(session),
+        'sessions': bool(session),
         'api_keys': api_keys_ready(),
     }
 

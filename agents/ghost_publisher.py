@@ -169,17 +169,39 @@ class LarkNotifier:
             return {'success': False, 'error': str(e)}
     
     def send_batch_summary(self, stats):
-        """Kirim ringkasan batch harian ke Lark."""
-        message = f"""📝 Blog Generator — Batch Report
-━━━━━━━━━━━━━━━━━
-📅 {stats.get('date', datetime.now().strftime('%d %B %Y'))}
-📊 Total artikel: {stats.get('total', 0)}
-✅ Lolos QC: {stats.get('passed', 0)}
-❌ Perlu Review: {stats.get('need_review', 0)}
-⭐ SEO rata-rata: {stats.get('avg_seo', 0)}/100
-⏱ Durasi: {stats.get('duration', 'N/A')}
-
-🔗 {stats.get('drive_link', '')}"""
+        """Kirim ringkasan batch harian ke Lark — format sesuai contoh."""
+        articles = stats.get('articles', [])
+        skipped = stats.get('skipped', 0)
+        duration = stats.get('duration', 'N/A')
+        date_str = stats.get('date', datetime.now().strftime('%A, %d %b %Y'))
+        total = stats.get('total', 0)
+        success = stats.get('success', 0)
+        
+        # Header
+        lines = [f"📝 *Blog Cron Harian — {date_str}*"]
+        lines.append(f"✅ Selesai: {success}/{total} artikel")
+        lines.append("")
+        
+        # Articles with Ghost editor links
+        for a in articles[:14]:  # max 14 artikel (Lark batasan)
+            title = a.get('title', '')
+            ghost_id = a.get('ghost_post_id', '')
+            if ghost_id:
+                link = f"https://hantu.satupersen.net/ghost/#/editor/post/{ghost_id}"
+                lines.append(f"• {title}")
+                lines.append(f"  🔗 {link}")
+            else:
+                lines.append(f"• {title}")
+        
+        # Skip & duration
+        if skipped > 0:
+            lines.append("")
+            lines.append(f"⏭ Skip (duplikat): {skipped}")
+        lines.append("")
+        lines.append(f"⏱ Durasi: {duration}")
+        lines.append(f"📌 Review semua draft di: https://generator-henna-pi.vercel.app/dashboard")
+        
+        message = "\n".join(lines)
         return self.send_notification(message)
 
 

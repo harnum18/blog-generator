@@ -10,5 +10,11 @@
       "src": "/(.*)",
       "dest": "app.py"
     }
+  ],
+  "crons": [
+    {
+      "path": "/cron/daily",
+      "schedule": "0 5 * * *"
+    }
   ]
 }
