@@ -383,6 +383,9 @@ def cron_daily():
         if not topics:
             return {'message': 'Tidak ada topik untuk hari ini'}, 200
         
+        # Batasi maksimal 5 artikel untuk demo
+        MAX_ARTICLES = int(os.getenv('MAX_ARTICLES', '5'))
+        topics = topics[:MAX_ARTICLES]
         total = len(topics)
         success = 0
         failed = 0

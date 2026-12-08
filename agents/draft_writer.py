@@ -200,7 +200,7 @@ Hanya output JSON, tanpa teks lain."""
             url = f'https://{openrouter_ip}/v1/chat/completions'
             extra_headers = {'Host': 'api.openrouter.ai'}
         else:
-            url = 'https://api.openrouter.ai/v1/chat/completions'
+            url = 'https://openrouter.ai/v1/chat/completions'
             extra_headers = {}
         
         resp = requests.post(
