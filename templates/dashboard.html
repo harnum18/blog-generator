@@ -13,7 +13,7 @@
     <div class="flex justify-between items-center mb-8">
       <div>
         <h1 class="text-2xl font-bold">📝 Blog Generator</h1>
-        <p class="text-slate-400 text-sm">Satu Persen — Next Gen Content Engine</p>
+        <p class="text-slate-400 text-sm">Satu Persen &mdash; Next Gen Content Engine</p>
       </div>
       <div class="text-right text-sm text-slate-400">
         Template: <span class="text-indigo-400 font-mono">{{ template_version }}</span><br>
@@ -22,7 +22,7 @@
     </div>
 
     <!-- Status Cards -->
-    <div class="grid grid-cols-5 gap-4 mb-8">
+    <div class="grid grid-cols-3 gap-4 mb-8">
       <div class="bg-white/10 rounded-xl p-4 text-center">
         <div class="text-3xl font-bold text-indigo-400">{{ stats.total_today }}</div>
         <div class="text-xs text-slate-400 mt-1">Target Hari Ini</div>
@@ -32,49 +32,32 @@
         <div class="text-xs text-slate-400 mt-1">Tergenerate</div>
       </div>
       <div class="bg-white/10 rounded-xl p-4 text-center">
-        <div class="text-3xl font-bold text-yellow-400">{{ stats.passed_qc }}</div>
-        <div class="text-xs text-slate-400 mt-1">Lolos QC</div>
-      </div>
-      <div class="bg-white/10 rounded-xl p-4 text-center">
         <div class="text-3xl font-bold text-sky-400">{{ stats.drafts }}</div>
-        <div class="text-xs text-slate-400 mt-1">Siap Review</div>
-      </div>
-      <div class="bg-white/10 rounded-xl p-4 text-center">
-        <div class="text-3xl font-bold text-pink-400">{{ stats.published }}</div>
-        <div class="text-xs text-slate-400 mt-1">Published</div>
+        <div class="text-xs text-slate-400 mt-1">Draft di Ghost</div>
       </div>
     </div>
 
     <!-- Controls -->
     <div class="bg-white/10 rounded-2xl p-6 mb-8">
-      <div class="flex items-center gap-4">
-        <h2 class="text-lg font-semibold">⚙️ Kontrol</h2>
-        <span class="text-xs text-slate-500">(API Key: {% if api_keys_ready %}✅ Terisi{% else %}❌ Belum{% endif %})</span>
-      </div>
-      <div class="grid grid-cols-2 gap-4 mt-4">
-        <form method="post" action="/generate">
-          <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-indigo-700">
-            🚀 Generate Artikel Hari Ini
-          </button>
-        </form>
-        <form method="post" action="/publish-all">
-          <button type="submit" class="w-full bg-emerald-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-emerald-700"
-            style="background-color: #059669;">
-            📤 Publish Semua ke Ghost
-          </button>
-        </form>
-      </div>
-      <div class="grid grid-cols-2 gap-4 mt-4">
+      <div class="grid grid-cols-3 gap-4">
         <form method="post" action="/sync-mpr">
-          <button type="submit" class="w-full bg-blue-600 text-white py-2.5 rounded-xl text-xs font-medium hover:bg-blue-700">
+          <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-blue-700">
             🔄 Sync MPR
           </button>
         </form>
         <form method="post" action="/switch-template">
-          <button type="submit" class="w-full bg-purple-600 text-white py-2.5 rounded-xl text-xs font-medium hover:bg-purple-700">
-            🔀 Ganti Template (2 mgg)
+          <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-purple-700">
+            🔀 Ganti Template
           </button>
         </form>
+        <form method="post" action="/manual-generate">
+          <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-indigo-700">
+            ✍️ Buat Blog Baru
+          </button>
+        </form>
+      </div>
+      <div class="text-xs text-slate-500 mt-3 text-center">
+        Cron otomatis setiap jam 05:00 WIB &bull; Template rotasi tiap 2 minggu
       </div>
     </div>
 
@@ -101,46 +84,20 @@
               <th class="text-left p-2">#</th>
               <th class="text-left p-2">Topik</th>
               <th class="text-left p-2">Judul</th>
-              <th class="text-center p-2">SEO</th>
-              <th class="text-center p-2">QC</th>
-              <th class="text-center p-2">Status</th>
-              <th class="text-center p-2">Preview</th>
-              <th class="text-center p-2">Publish</th>
+              <th class="text-left p-2">Link Ghost</th>
             </tr>
           </thead>
           <tbody>
             {% for article in articles %}
             <tr class="border-b border-slate-700 hover:bg-white/5">
               <td class="p-2 text-slate-400">{{ loop.index }}</td>
-              <td class="p-2">{{ article.topik[:30] }}</td>
-              <td class="p-2 text-sky-300">{{ article.judul[:40] }}</td>
+              <td class="p-2">{{ article.topic_topik[:35] }}</td>
+              <td class="p-2 text-sky-300">{{ article.title[:50] }}</td>
               <td class="p-2 text-center">
-                {% if article.seo_score >= 70 %}
-                <span class="text-green-400">{{ article.seo_score }}</span>
+                {% if article.ghost_link %}
+                <a href="{{ article.ghost_link }}" class="bg-indigo-600 text-white px-2 py-1 rounded text-xs hover:bg-indigo-700" target="_blank">Buka di Ghost</a>
                 {% else %}
-                <span class="text-red-400">{{ article.seo_score }}</span>
-                {% endif %}
-              </td>
-              <td class="p-2 text-center">
-                {% if article.qc_passed %}
-                <span class="text-green-400">✅</span>
-                {% else %}
-                <span class="text-red-400">❌</span>
-                {% endif %}
-              </td>
-              <td class="p-2 text-center">
-                <span class="text-yellow-400">{{ article.status }}</span>
-              </td>
-              <td class="p-2 text-center">
-                <a href="/preview/{{ article.id }}" class="text-indigo-400 hover:underline">Lihat</a>
-              </td>
-              <td class="p-2 text-center">
-                {% if article.status == 'draft' %}
-                <form method="post" action="/publish/{{ article.id }}" class="inline">
-                  <button type="submit" class="text-xs text-emerald-400 hover:underline">Publish</button>
-                </form>
-                {% else %}
-                <span class="text-slate-500">Done</span>
+                <span class="text-slate-500">-</span>
                 {% endif %}
               </td>
             </tr>
@@ -152,44 +109,9 @@
       <div class="text-center py-10 text-slate-500">
         <div class="text-4xl mb-3">📭</div>
         <p>Belum ada artikel untuk hari ini.</p>
-        <p class="text-xs mt-2">Klik "Generate Artikel Hari Ini" untuk memulai.</p>
+        <p class="text-xs mt-2">Cron otomatis jalan jam 05:00 setiap pagi.</p>
       </div>
       {% endif %}
-    </div>
-
-    <!-- Setup Info -->
-    <div class="bg-white/10 rounded-2xl p-6 mt-8">
-      <h2 class="text-lg font-semibold mb-3">🔧 Setup Status</h2>
-      <div class="space-y-2 text-sm">
-        <div class="flex justify-between">
-          <span>Google Drive (SA Key)</span>
-          <span class="text-green-400">✅ Siap</span>
-        </div>
-        <div class="flex justify-between">
-          <span>MPR Google Sheets</span>
-          <span class="text-green-400">✅ Terkoneksi</span>
-        </div>
-        <div class="flex justify-between">
-          <span>Banner CTA</span>
-          <span class="text-green-400">✅ {{ banner_count }} banner siap</span>
-        </div>
-        <div class="flex justify-between">
-          <span>Template Artikel</span>
-          <span class="text-green-400">✅ {{ template_count }} template (rotasi 2 minggu)</span>
-        </div>
-        <div class="flex justify-between">
-          <span>AI API Key (OpenAI/Claude)</span>
-          <span class="text-yellow-400">⏳ Menyusul</span>
-        </div>
-        <div class="flex justify-between">
-          <span>Ghost Admin API Key</span>
-          <span class="text-yellow-400">⏳ Menyusul</span>
-        </div>
-        <div class="flex justify-between">
-          <span>Lark Webhook</span>
-          <span class="text-yellow-400">⏳ Menyusul</span>
-        </div>
-      </div>
     </div>
 
   </div>

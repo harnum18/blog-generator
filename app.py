@@ -138,11 +138,18 @@ def dashboard():
         if not log_history or 'MPR' not in log_history[-1]:
             log_history.append(f'⚠️ MPR gagal dibaca: {str(e)[:50]}')
 
+    # Normalkan field topic untuk semua artikel
+    for a in today_articles:
+        if 'topic_topik' not in a:
+            a['topic_topik'] = a.get('topic', {}).get('topik', a.get('topic', ''))
+        if 'topic_topik' in a and isinstance(a['topic_topik'], dict):
+            a['topic_topik'] = ''
+
     stats = {
         'total_today': total_target,
         'generated': len(today_articles),
         'passed_qc': sum(1 for a in today_articles if a.get('qc_passed')),
-        'drafts': sum(1 for a in today_articles if a.get('status') == 'draft'),
+        'drafts': sum(1 for a in today_articles if a.get('status') in ('draft', 'published')),
         'published': sum(1 for a in today_articles if a.get('status') == 'published'),
     }
 
@@ -182,7 +189,7 @@ def generate():
 
         for i, topic in enumerate(topics):
             try:
-                draft = draft_writer.write_draft(topic, api_key=os.getenv('OPENAI_API_KEY'))
+                draft = draft_writer.write_draft(topic, api_key=os.getenv('OPENROUTER_API_KEY'))
 
                 keyword = topic.get('topik', '')
                 seo_result = seo_checker.check_all(
@@ -382,8 +389,9 @@ def cron_daily():
         skipped = 0
         articles_list = []
         
-        # 2. Generate & publish ke Ghost
-        for topic in topics:
+        # 2. Generate & publish ke Ghost + simpan ke dashboard
+        today = datetime.now().strftime('%Y-%m-%d')
+        for i, topic in enumerate(topics):
             try:
                 draft = draft_writer.write_draft(topic, api_key=os.getenv('OPENROUTER_API_KEY'))
                 
@@ -398,9 +406,28 @@ def cron_daily():
                 )
                 
                 if ghost_result.get('success'):
+                    ghost_id = ghost_result.get('post_id', '')
+                    ghost_link = f"https://hantu.satupersen.net/ghost/#/editor/post/{ghost_id}"
+                    
+                    # Simpan ke dashboard
+                    article_id = str(uuid.uuid4())
+                    articles_db[article_id] = {
+                        'id': article_id,
+                        'topic_topik': topic.get('topik', ''),
+                        'title': draft['title'],
+                        'slug': draft['slug'],
+                        'segment': draft.get('segment', ''),
+                        'ghost_link': ghost_link,
+                        'ghost_post_id': ghost_id,
+                        'status': 'published',
+                        'date': today,
+                        'generated_at': datetime.now().isoformat(),
+                        'template_version': TEMPLATE_VERSION
+                    }
+                    
                     articles_list.append({
                         'title': draft['title'],
-                        'ghost_post_id': ghost_result.get('post_id', ''),
+                        'ghost_post_id': ghost_id,
                         'segment': draft.get('segment', '')
                     })
                     success += 1
@@ -436,6 +463,14 @@ def cron_daily():
         
     except Exception as e:
         return {'error': str(e)}, 500
+
+
+@app.route('/manual-generate', methods=['POST'])
+def manual_generate():
+    """
+    Manual generate untuk tambahan artikel di luar cron.
+    """
+    return redirect(url_for('cron_daily'))
 
 
 @app.route('/health')
