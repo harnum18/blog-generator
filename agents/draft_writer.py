@@ -178,66 +178,85 @@ Hanya output JSON, tanpa teks lain."""
         return self._placeholder(topic, product, product_info)
     
     def _call_ai(self, topic, product, product_info, api_key):
-        """Panggil OpenRouter API."""
+        """Panggil OpenRouter API via DNS-over-HTTPS workaround for Vercel."""
         prompt = self._build_prompt(topic, product, product_info)
         
+        # Resolve api.openrouter.ai via Google DNS-over-HTTPS (Vercel workaround)
+        import json as _json
+        import urllib.request
+        import socket
+        
+        openrouter_ip = None
         try:
-            response = requests.post(
-                'https://api.openrouter.ai/v1/chat/completions',
-                headers={
-                    'Authorization': f'Bearer {api_key}',
-                    'Content-Type': 'application/json',
-                    'HTTP-Referer': 'https://satupersen.net',
-                    'X-Title': 'Blog Generator Satu Persen'
-                },
-                json={
-                    'model': self.model,
-                    'messages': [
-                        {'role': 'system', 'content': 'Kamu adalah penulis blog profesional. Output HANYA JSON. Tidak ada teks lain.'},
-                        {'role': 'user', 'content': prompt}
-                    ],
-                    'temperature': 0.7,
-                    'max_tokens': 3000
-                },
-                timeout=120
-            )
-            
-            if response.status_code != 200:
-                raise Exception(f"OpenRouter API {response.status_code}: {response.text[:200]}")
-            
-            result = response.json()
-            content = result['choices'][0]['message']['content']
-            
-            # Parse JSON dari response
-            content = content.strip()
-            if content.startswith('```'):
-                lines = content.split('\n', 1)
-                if len(lines) > 1:
-                    content = lines[1]
-                content = content.rsplit('```', 1)[0] if '```' in content else content
-            content = content.strip()
-            
-            article = json.loads(content)
-            
-            # Bersihkan emdash dari title jika ada
-            title = article.get('title', topic).replace('\u2014', '-').replace('\u2013', '-')
-            
-            return {
-                'title': title,
-                'meta_description': article.get('meta_description', f'Panduan {topic.lower()}'),
-                'content': article.get('content', '<p>Artikel sedang digenerate...</p>'),
-                'slug': article.get('slug', topic.lower().replace(' ', '-')),
-                'segment': product_info['segment'],
-                'banner': product_info['banner'],
-                'cta_wa': product_info['cta_wa'],
-                'cta_form': product_info['cta_form'],
-                'product': product,
-                'topic': topic,
-                'generated_at': datetime.now().isoformat(),
-                'template_version': self.template_version
-            }
-        except Exception as e:
-            raise e
+            dns_req = urllib.request.urlopen(
+                'https://dns.google/resolve?name=api.openrouter.ai&type=A', timeout=5)
+            dns_data = _json.loads(dns_req.read().decode())
+            openrouter_ip = dns_data['Answer'][0]['data']
+        except Exception:
+            pass
+        
+        if openrouter_ip:
+            # Use IP directly with Host header
+            url = f'https://{openrouter_ip}/v1/chat/completions'
+            extra_headers = {'Host': 'api.openrouter.ai'}
+        else:
+            url = 'https://api.openrouter.ai/v1/chat/completions'
+            extra_headers = {}
+        
+        resp = requests.post(
+            url,
+            headers={
+                'Authorization': f'Bearer {api_key}',
+                'Content-Type': 'application/json',
+                'HTTP-Referer': 'https://satupersen.net',
+                'X-Title': 'Blog Generator Satu Persen',
+                **extra_headers
+            },
+            json={
+                'model': self.model,
+                'messages': [
+                    {'role': 'system', 'content': 'Kamu adalah penulis blog profesional. Output HANYA JSON. Tidak ada teks lain.'},
+                    {'role': 'user', 'content': prompt}
+                ],
+                'temperature': 0.7,
+                'max_tokens': 3000
+            },
+            timeout=120
+        )
+        
+        if resp.status_code != 200:
+            raise Exception(f"OpenRouter API {resp.status_code}: {resp.text[:200]}")
+        
+        result = resp.json()
+        content = result['choices'][0]['message']['content']
+        
+        # Parse JSON dari response
+        content = content.strip()
+        if content.startswith('```'):
+            lines = content.split('\n', 1)
+            if len(lines) > 1:
+                content = lines[1]
+            content = content.rsplit('```', 1)[0] if '```' in content else content
+        content = content.strip()
+        
+        article = _json.loads(content)
+        
+        title = article.get('title', topic).replace('\u2014', '-').replace('\u2013', '-')
+        
+        return {
+            'title': title,
+            'meta_description': article.get('meta_description', f'Panduan {topic.lower()}'),
+            'content': article.get('content', '<p>Artikel sedang digenerate...</p>'),
+            'slug': article.get('slug', topic.lower().replace(' ', '-')),
+            'segment': product_info['segment'],
+            'banner': product_info['banner'],
+            'cta_wa': product_info['cta_wa'],
+            'cta_form': product_info['cta_form'],
+            'product': product,
+            'topic': topic,
+            'generated_at': datetime.now().isoformat(),
+            'template_version': self.template_version
+        }
     
     def _placeholder(self, topic, product, product_info):
         """Fallback ketika AI tidak tersedia. Tanpa kota."""
