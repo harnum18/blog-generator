@@ -475,49 +475,39 @@ def manual_generate():
 
 @app.route('/debug-ai')
 def debug_ai():
-    """Test AI langsung untuk debug."""
-    import time
-    import traceback
+    """Test DNS + AI untuk debug."""
+    import time, json, traceback
     from agents.draft_writer import DraftWriter
+    import urllib.request, socket
     
     w = DraftWriter('v1')
-    topic = {'produk': 'Psikotes', 'topik': 'Psikotes Rekrutmen'}
+    results = {}
     
-    # Test API call directly
-    import requests
-    prompt = w._build_prompt('Psikotes Rekrutmen', 'Psikotes', w._pick_product_info('Psikotes'))
+    # Test DNS
+    for name, url in [('Google DNS', 'https://dns.google/resolve?name=api.openrouter.ai&type=A'),
+                       ('CF DNS', 'https://cloudflare-dns.com/dns-query?name=api.openrouter.ai&type=A')]:
+        try:
+            s = time.time()
+            req = urllib.request.urlopen(url, timeout=5)
+            data = json.loads(req.read().decode())
+            ip = data['Answer'][0]['data']
+            results[name] = {'ip': ip, 'time_ms': int((time.time()-s)*1000)}
+        except Exception as e:
+            results[name] = {'error': str(e)[:100]}
     
+    # Test DraftWriter
     try:
-        start = time.time()
-        resp = requests.post(
-            'https://api.openrouter.ai/v1/chat/completions',
-            headers={
-                'Authorization': f'Bearer {w.api_key}',
-                'Content-Type': 'application/json',
-            },
-            json={
-                'model': w.model,
-                'messages': [{'role': 'user', 'content': 'Kata apa warna langit? Jawab 1 kata.'}],
-                'max_tokens': 10
-            },
-            timeout=15
-        )
-        elapsed = time.time() - start
-        return {
-            'api_status': resp.status_code,
-            'elapsed': round(elapsed, 2),
-            'response': resp.text[:300],
-            'key': w.api_key[:20] + '...',
-            'model': w.model
+        s = time.time()
+        draft = w.write_draft({'produk': 'Psikotes', 'topik': 'Psikotes Rekrutmen'})
+        results['draft'] = {
+            'title': draft['title'][:50],
+            'time_s': round(time.time()-s, 1),
+            'is_ai': not draft['title'].startswith('Panduan')
         }
     except Exception as e:
-        return {
-            'error': str(e),
-            'type': type(e).__name__,
-            'tb': traceback.format_exc()[:500],
-            'key': w.api_key[:20] + '...',
-            'model': w.model
-        }
+        results['draft'] = {'error': str(e)[:200]}
+    
+    return results
 
 
 @app.route('/health')
