@@ -20,6 +20,16 @@ BANNER_DIR = os.path.join(PROJECT_DIR, 'banners')
 TEMPLATE_ARTIKEL_DIR = os.path.join(PROJECT_DIR, 'templates_artikel')
 SA_KEY_PATH = os.path.join(PROJECT_DIR, 'sa-key.json')
 
+# Decode SA key from env var if file doesn't exist (Vercel)
+if not os.path.exists(SA_KEY_PATH):
+    sa_b64 = os.getenv('GOOGLE_SA_KEY_B64')
+    if sa_b64:
+        import base64
+        os.makedirs(os.path.dirname(SA_KEY_PATH), exist_ok=True)
+        with open(SA_KEY_PATH, 'wb') as f:
+            f.write(base64.b64decode(sa_b64))
+        os.chmod(SA_KEY_PATH, 0o600)
+
 # Add project dir to path so agents can find each other
 sys.path.insert(0, PROJECT_DIR)
 
@@ -52,6 +62,17 @@ seo_checker = SEOQCChecker()
 ghost_publisher = GhostPublisher()
 lark_notifier = LarkNotifier()
 
+
+# === Import error handler ===
+app.config['PROPAGATE_EXCEPTIONS'] = False
+
+import traceback
+
+@app.errorhandler(500)
+def handle_500(e):
+    tb = traceback.format_exc()
+    print(f"500 ERROR: {tb}")
+    return f"<h1>500 Error</h1><pre>{tb[:2000]}</pre>", 500
 
 # --- Auth ---
 
