@@ -29,8 +29,9 @@ class MPRReader:
             self.sa_key_path = os.getenv('SA_KEY_PATH') or os.getenv('GOOGLE_SA_KEY_PATH') or 'sa-key.json'
     
     def _get_access_token(self):
-        """Get OAuth2 access token using service account."""
-        if self._token and self._token_expires > time.time():
+        """Get OAuth2 access token using service account.
+        Uses google.auth directly with requests."""
+        if hasattr(self, '_token') and self._token and hasattr(self, '_token_expires') and self._token_expires > time.time():
             return self._token
         
         if self.sa_key_info:
@@ -40,8 +41,10 @@ class MPRReader:
             creds = service_account.Credentials.from_service_account_file(
                 self.sa_key_path, scopes=SCOPES)
         
-        # Request token
-        creds.refresh(requests.Request())
+        # Create token request
+        import google.auth.transport.requests
+        request_obj = google.auth.transport.requests.Request()
+        creds.refresh(request_obj)
         self._token = creds.token
         self._token_expires = creds.expiry.timestamp() if creds.expiry else time.time() + 3600
         return self._token
