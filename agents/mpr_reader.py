@@ -11,7 +11,9 @@ SCOPES = ['https://www.googleapis.com/auth/spreadsheets.readonly']
 
 class MPRReader:
     def __init__(self, sa_key_path=None):
-        self.sa_key_path = sa_key_path or os.getenv('GOOGLE_SA_KEY_PATH', 'sa-key.json')
+        # Priority: 1) passed param, 2) SA_KEY_PATH env (set by app.py), 3) GOOGLE_SA_KEY_PATH env, 4) default
+        default_path = os.getenv('SA_KEY_PATH') or os.getenv('GOOGLE_SA_KEY_PATH') or 'sa-key.json'
+        self.sa_key_path = sa_key_path or default_path
         self.service = None
     
     def _auth(self):

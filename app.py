@@ -18,17 +18,26 @@ PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(PROJECT_DIR, 'templates')
 BANNER_DIR = os.path.join(PROJECT_DIR, 'banners')
 TEMPLATE_ARTIKEL_DIR = os.path.join(PROJECT_DIR, 'templates_artikel')
-SA_KEY_PATH = os.path.join(PROJECT_DIR, 'sa-key.json')
+
+# On Vercel, /var/task/ might be read-only, so use /tmp/ for SA key
+SA_KEY_PATH = os.environ.get('SA_KEY_PATH', os.path.join(PROJECT_DIR, 'sa-key.json'))
+if not os.path.exists(os.path.dirname(SA_KEY_PATH)):
+    SA_KEY_PATH = '/tmp/sa-key.json'
 
 # Decode SA key from env var if file doesn't exist (Vercel)
 if not os.path.exists(SA_KEY_PATH):
     sa_b64 = os.getenv('GOOGLE_SA_KEY_B64')
     if sa_b64:
-        import base64
-        os.makedirs(os.path.dirname(SA_KEY_PATH), exist_ok=True)
-        with open(SA_KEY_PATH, 'wb') as f:
-            f.write(base64.b64decode(sa_b64))
-        os.chmod(SA_KEY_PATH, 0o600)
+        try:
+            import base64
+            os.makedirs(os.path.dirname(SA_KEY_PATH), exist_ok=True)
+            with open(SA_KEY_PATH, 'wb') as f:
+                f.write(base64.b64decode(sa_b64))
+            os.chmod(SA_KEY_PATH, 0o600)
+            # Override env var so agents use this path
+            os.environ['SA_KEY_PATH'] = SA_KEY_PATH
+        except Exception as e:
+            print(f"SA key decode error: {e}")
 
 # Add project dir to path so agents can find each other
 sys.path.insert(0, PROJECT_DIR)
