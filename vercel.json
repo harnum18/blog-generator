@@ -2,17 +2,10 @@
   "builds": [
     {
       "src": "app.py",
-      "use": "@vercel/python",
-      "config": {
-        "maxLambdaSize": "50mb"
-      }
+      "use": "@vercel/python"
     }
   ],
   "routes": [
-    {
-      "src": "/banners/(.*)",
-      "dest": "app.py"
-    },
     {
       "src": "/(.*)",
       "dest": "app.py"
