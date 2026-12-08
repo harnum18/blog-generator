@@ -40,16 +40,12 @@
     <!-- Controls -->
     <div class="bg-white/10 rounded-2xl p-6 mb-8">
       <div class="grid grid-cols-2 gap-4">
-        <form method="post" action="/switch-template">
-          <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-purple-700">
-            🔀 Ganti Template
-          </button>
-        </form>
-        <form method="post" action="/manual-generate">
-          <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-indigo-700">
-            ✍️ Buat Blog Baru
-          </button>
-        </form>
+        <a href="/edit-template" class="bg-purple-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-purple-700 text-center">
+          🔀 Ganti Template
+        </a>
+        <a href="/manual-generate" class="bg-indigo-600 text-white py-3 rounded-xl text-sm font-medium hover:bg-indigo-700 text-center">
+          ✍️ Buat Blog Baru
+        </a>
       </div>
       <div class="text-xs text-slate-500 mt-3 text-center">
         Cron otomatis setiap jam 05:00 WIB &bull; Template rotasi tiap 2 minggu

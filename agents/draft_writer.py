@@ -178,32 +178,41 @@ Hanya output JSON, tanpa teks lain."""
         return self._placeholder(topic, product, product_info)
     
     def _call_ai(self, topic, product, product_info, api_key):
-        """Panggil OpenRouter API via DNS-over-HTTPS workaround for Vercel."""
+        """Panggil OpenRouter API. Uses direct IP for Vercel DNS workaround."""
+        import json as _json
         prompt = self._build_prompt(topic, product, product_info)
         
-        # Resolve api.openrouter.ai via Google DNS-over-HTTPS (Vercel workaround)
-        import json as _json
-        import urllib.request
-        import socket
+        # Hardcoded Cloudflare IP for openrouter.ai (stable anycast IP)
+        OR_IP = os.getenv('OR_IP', '104.18.3.115')
+        url = f'https://{OR_IP}/api/v1/chat/completions'
+        headers = {
+            'Authorization': f'Bearer {api_key}',
+            'Content-Type': 'application/json',
+            'Host': 'openrouter.ai',
+            'HTTP-Referer': 'https://satupersen.net',
+            'X-Title': 'Blog Generator Satu Persen'
+        }
+        data = {
+            'model': self.model,
+            'messages': [
+                {'role': 'system', 'content': 'Kamu adalah penulis blog profesional. Output HANYA JSON. Tidak ada teks lain.'},
+                {'role': 'user', 'content': prompt}
+            ],
+            'temperature': 0.7,
+            'max_tokens': 3000
+        }
         
-        openrouter_ip = None
+        # Coba langsung
         try:
-            dns_req = urllib.request.urlopen(
-                'https://dns.google/resolve?name=api.openrouter.ai&type=A', timeout=5)
-            dns_data = _json.loads(dns_req.read().decode())
-            openrouter_ip = dns_data['Answer'][0]['data']
+            resp = requests.post(url, headers=headers, json=data, timeout=120)
         except Exception:
-            pass
+            # Fallback: coba tanpa IP langsung (pake DNS normal)
+            url2 = 'https://openrouter.ai/api/v1/chat/completions'
+            headers2 = dict(headers)
+            headers2.pop('Host', None)
+            resp = requests.post(url2, headers=headers2, json=data, timeout=120)
         
-        if openrouter_ip:
-            # Use IP directly with Host header
-            url = f'https://{openrouter_ip}/v1/chat/completions'
-            extra_headers = {'Host': 'api.openrouter.ai'}
-        else:
-            url = 'https://openrouter.ai/v1/chat/completions'
-            extra_headers = {}
-        
-        resp = requests.post(
+        if resp.status_code != 200:
             url,
             headers={
                 'Authorization': f'Bearer {api_key}',

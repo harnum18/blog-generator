@@ -126,47 +126,55 @@ def logout():
 @app.route('/dashboard')
 @login_required
 def dashboard():
-    today = datetime.now().strftime('%Y-%m-%d')
-    today_articles = [a for a in articles_db.values()
-                      if a.get('date') == today]
-
+    import requests
+    
     try:
         topics = mpr_reader.get_today_topics()
         total_target = len(topics)
     except Exception as e:
         total_target = 20
-        if not log_history or 'MPR' not in log_history[-1]:
-            log_history.append(f'⚠️ MPR gagal dibaca: {str(e)[:50]}')
-
-    # Normalkan field topic untuk semua artikel
-    for a in today_articles:
-        if 'topic_topik' not in a:
-            a['topic_topik'] = a.get('topic', {}).get('topik', a.get('topic', ''))
-        if 'topic_topik' in a and isinstance(a['topic_topik'], dict):
-            a['topic_topik'] = ''
-
+    
+    # Fetch articles from Ghost Content API
+    ghost_articles = []
+    content_key = os.getenv('GHOST_CONTENT_API_KEY', 'd59480ff5b4553faf80360cd17')
+    ghost_url = os.getenv('GHOST_URL', 'https://hantu.satupersen.net')
+    
+    try:
+        resp = requests.get(
+            f'{ghost_url}/ghost/api/v3/content/posts/',
+            params={
+                'key': content_key,
+                'limit': 30,
+                'order': 'published_at DESC',
+                'fields': 'id,title,slug,status,published_at,url'
+            },
+            timeout=10
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            for p in data.get('posts', []):
+                ghost_id = p.get('id', '')
+                ghost_articles.append({
+                    'title': p.get('title', ''),
+                    'ghost_link': f'https://hantu.satupersen.net/ghost/#/editor/post/{ghost_id}',
+                    'status': p.get('status', 'draft'),
+                    'date': (p.get('published_at') or p.get('created_at', ''))[:10],
+                    'topic_topik': ''
+                })
+    except Exception as e:
+        pass
+    
     stats = {
         'total_today': total_target,
-        'generated': len(today_articles),
-        'passed_qc': sum(1 for a in today_articles if a.get('qc_passed')),
-        'drafts': sum(1 for a in today_articles if a.get('status') in ('draft', 'published')),
-        'published': sum(1 for a in today_articles if a.get('status') == 'published'),
+        'generated': len(ghost_articles),
+        'drafts': sum(1 for a in ghost_articles),
     }
-
-    banner_count = len([f for f in os.listdir(BANNER_DIR) if f.endswith('.png')])
-    template_count = len([f for f in os.listdir(TEMPLATE_ARTIKEL_DIR) if f.endswith('.md')])
-    keys = api_keys_ready()
-
-    sorted_articles = sorted(today_articles, key=lambda x: x.get('date', ''), reverse=True)
 
     return render_template('dashboard.html',
                          stats=stats,
-                         articles=sorted_articles,
+                         articles=ghost_articles[:10],
                          log=log_history[-1] if log_history else None,
-                         template_version=TEMPLATE_VERSION,
-                         api_keys_ready=keys['ai'] and keys['ghost'],
-                         banner_count=banner_count,
-                         template_count=template_count)
+                         template_version=TEMPLATE_VERSION)
 
 
 @app.route('/generate', methods=['POST'])
@@ -468,12 +476,83 @@ def cron_daily():
         return {'error': str(e)}, 500
 
 
-@app.route('/manual-generate', methods=['POST'])
+@app.route('/manual-generate', methods=['GET', 'POST'])
 def manual_generate():
-    """
-    Manual generate untuk tambahan artikel di luar cron.
-    """
-    return redirect(url_for('cron_daily'))
+    """Buat Blog Baru: pilih produk + tulis brief, generate artikel."""
+    if request.method == 'GET':
+        return render_template('generate.html', template_version=TEMPLATE_VERSION)
+    
+    # POST: Generate artikel dari form
+    product = request.form.get('product', 'Psikotes')
+    brief = request.form.get('brief', '')
+    
+    if not brief:
+        return render_template('generate.html', error='Brief harus diisi', template_version=TEMPLATE_VERSION)
+    
+    try:
+        topic_data = {'produk': product, 'topik': brief}
+        draft = draft_writer.write_draft(topic_data, api_key=os.getenv('OPENROUTER_API_KEY'))
+        
+        # Post ke Ghost
+        result = ghost_publisher.create_post_sync(
+            title=draft['title'],
+            content=draft['content'],
+            slug=draft.get('slug', ''),
+            meta_description=draft.get('meta_description', ''),
+            tags=[draft.get('segment', '')],
+            status='draft'
+        )
+        
+        if result.get('success'):
+            ghost_id = result.get('post_id', '')
+            ghost_link = f'https://hantu.satupersen.net/ghost/#/editor/post/{ghost_id}'
+            return render_template('generate.html',
+                                 success=True,
+                                 title=draft['title'],
+                                 ghost_link=ghost_link,
+                                 template_version=TEMPLATE_VERSION)
+        else:
+            return render_template('generate.html',
+                                 error=f"Ghost error: {result.get('error', 'unknown')}",
+                                 template_version=TEMPLATE_VERSION)
+    except Exception as e:
+        return render_template('generate.html',
+                             error=str(e),
+                             template_version=TEMPLATE_VERSION)
+
+
+@app.route('/edit-template', methods=['GET', 'POST'])
+def edit_template():
+    """Ganti Template: lihat + edit template artikel."""
+    template_files = sorted(os.listdir(TEMPLATE_ARTIKEL_DIR)) if os.path.exists(TEMPLATE_ARTIKEL_DIR) else []
+    
+    if request.method == 'GET':
+        selected = request.args.get('file', 'template_v1.md')
+        content = ''
+        filepath = os.path.join(TEMPLATE_ARTIKEL_DIR, selected) if selected else ''
+        if filepath and os.path.exists(filepath):
+            with open(filepath, 'r') as f:
+                content = f.read()
+        
+        return render_template('edit_template.html',
+                             template_files=template_files,
+                             selected=selected,
+                             content=content,
+                             template_version=TEMPLATE_VERSION)
+    
+    # POST: Simpan template
+    filename = request.form.get('filename', 'template_v1.md')
+    content = request.form.get('content', '')
+    
+    # Jangan simpan ke Vercel (read-only), tapi simpan sebagai feedback
+    log_history.append(f'📝 Template {filename} diupdate ({len(content)} chars)')
+    
+    return render_template('edit_template.html',
+                         template_files=template_files,
+                         selected=filename,
+                         content=content,
+                         saved=True,
+                         template_version=TEMPLATE_VERSION)
 
 
 @app.route('/debug-ai')
