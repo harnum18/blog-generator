@@ -1,0 +1,6 @@
+.env
+sa-key.json
+sa-key-b64.txt
+__pycache__
+*.pyc
+README.md
