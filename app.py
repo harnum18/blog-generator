@@ -1,5 +1,5 @@
 """
-Blog Generator App — Satu Persen
+Blog Generator App - Satu Persen
 Next Gen Content Engine (Flask version)
 """
 
@@ -368,7 +368,7 @@ def switch_template():
 @app.route('/cron/daily')
 def cron_daily():
     """
-    Cron harian (05:00 WIB) — Generate artikel, post ke Ghost sebagai draft, kirim Lark.
+    Cron harian (05:00 WIB) - Generate artikel, post ke Ghost sebagai draft, kirim Lark.
     Dipanggil oleh Vercel Cron Jobs.
     """
     start_time = datetime.now()
@@ -535,7 +535,7 @@ def health():
 if __name__ == '__main__':
     print("""
 ╔══════════════════════════════════════════╗
-║    📝 Blog Generator — Satu Persen      ║
+║    📝 Blog Generator - Satu Persen      ║
 ║    Next Gen Content Engine              ║
 ║                                          ║
 ║    http://localhost:8080                  ║

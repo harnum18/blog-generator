@@ -1,5 +1,5 @@
 """
-Vercel entry point — Blog Generator Satu Persen
+Vercel entry point - Blog Generator Satu Persen
 """
 import os
 import sys

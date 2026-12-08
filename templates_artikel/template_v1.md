@@ -1,10 +1,10 @@
-# TEMPLATE ARTIKEL V1 — "Direct Answer"
+# TEMPLATE ARTIKEL V1 - "Direct Answer"
 # Aktif: 2 minggu pertama
 # Fokus: AEO (Answer Engine Optimization) + Featured Snippet
 
 ---
 
-JUDUL: [PERTANYAAN/ANGKA] [TOPIK] untuk [TARGET] — [ANGLE UNIK]
+JUDUL: [PERTANYAAN/ANGKA] [TOPIK] untuk [TARGET] - [ANGLE UNIK]
     Contoh: "Psikotes Rekrutmen: Panduan Lengkap untuk HR Memahami Jenis, Manfaat, dan Biaya"
     Panjang: 55-70 karakter
     Keyword utama: di depan
@@ -22,7 +22,7 @@ SLUG: keyword-slug-tanpa-kata-sambung
 ─── H2: Apa Itu [TOPIK]? ───
 Definisi detail, bedanya dengan hal serupa.
 3 poin utama yang diukur/dibahas.
-✅ Sitasi: "[Kutipan]" — [Nama Peneliti], [Tahun], [Sumber]
+✅ Sitasi: "[Kutipan]" - [Nama Peneliti], [Tahun], [Sumber]
 
 ─── H2: Kenapa [TOPIK] Penting untuk [TARGET AUDIENCE]? ───
 Data/riset tentang masalah yang dipecahkan.

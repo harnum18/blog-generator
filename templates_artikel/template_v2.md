@@ -1,4 +1,4 @@
-# TEMPLATE ARTIKEL V2 — "Problem-Solution"
+# TEMPLATE ARTIKEL V2 - "Problem-Solution"
 # Aktif: 2 minggu kedua
 # Fokus: Lead Generation + GEO (Generative Engine Optimization)
 
@@ -19,16 +19,16 @@ SLUG: masalah-slug-solusi
 Fakta/statistik yang relatable.
 Transisi ke inti artikel.
 
-─── H2: [MASALAH 1] — Kenapa Ini Terjadi ───
+─── H2: [MASALAH 1] - Kenapa Ini Terjadi ───
 Akar masalah.
 Dampak jika dibiarkan.
 ✅ Data/sitasi pendukung.
 
-─── H2: [MASALAH 2] — Dampak pada [TARGET] ───
+─── H2: [MASALAH 2] - Dampak pada [TARGET] ───
 Kerugian waktu, biaya, atau performa.
 ✅ Angka konkret: "Riset [nama] menunjukkan..."
 
-─── H2: [MASALAH 3] — Yang Sering Terlewat ───
+─── H2: [MASALAH 3] - Yang Sering Terlewat ───
 Asprek yang jarang dibahas.
 Insight unik.
 

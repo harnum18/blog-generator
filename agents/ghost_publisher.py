@@ -169,7 +169,7 @@ class LarkNotifier:
             return {'success': False, 'error': str(e)}
     
     def send_batch_summary(self, stats):
-        """Kirim ringkasan batch harian ke Lark — format sesuai contoh."""
+        """Kirim ringkasan batch harian ke Lark - format sesuai contoh."""
         articles = stats.get('articles', [])
         skipped = stats.get('skipped', 0)
         duration = stats.get('duration', 'N/A')
@@ -178,7 +178,7 @@ class LarkNotifier:
         success = stats.get('success', 0)
         
         # Header
-        lines = [f"📝 *Blog Cron Harian — {date_str}*"]
+        lines = [f"📝 *Blog Cron Harian - {date_str}*"]
         lines.append(f"✅ Selesai: {success}/{total} artikel")
         lines.append("")
         
