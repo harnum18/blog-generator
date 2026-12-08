@@ -476,23 +476,48 @@ def manual_generate():
 @app.route('/debug-ai')
 def debug_ai():
     """Test AI langsung untuk debug."""
+    import time
+    import traceback
+    from agents.draft_writer import DraftWriter
+    
+    w = DraftWriter('v1')
+    topic = {'produk': 'Psikotes', 'topik': 'Psikotes Rekrutmen'}
+    
+    # Test API call directly
+    import requests
+    prompt = w._build_prompt('Psikotes Rekrutmen', 'Psikotes', w._pick_product_info('Psikotes'))
+    
     try:
-        import time
         start = time.time()
-        from agents.draft_writer import DraftWriter
-        w = DraftWriter('v1')
-        topic = {'produk': 'Psikotes', 'topik': 'Psikotes Rekrutmen'}
-        draft = w.write_draft(topic)
+        resp = requests.post(
+            'https://api.openrouter.ai/v1/chat/completions',
+            headers={
+                'Authorization': f'Bearer {w.api_key}',
+                'Content-Type': 'application/json',
+            },
+            json={
+                'model': w.model,
+                'messages': [{'role': 'user', 'content': 'Kata apa warna langit? Jawab 1 kata.'}],
+                'max_tokens': 10
+            },
+            timeout=15
+        )
         elapsed = time.time() - start
         return {
-            'elapsed_seconds': round(elapsed, 1),
-            'title': draft['title'],
-            'is_ai': draft.get('generated_at', '') != '',
-            'key_available': w.api_key[:15] + '...' if w.api_key and len(w.api_key) > 15 else 'no/empty'
+            'api_status': resp.status_code,
+            'elapsed': round(elapsed, 2),
+            'response': resp.text[:300],
+            'key': w.api_key[:20] + '...',
+            'model': w.model
         }
     except Exception as e:
-        import traceback
-        return {'error': str(e), 'traceback': traceback.format_exc()}, 500
+        return {
+            'error': str(e),
+            'type': type(e).__name__,
+            'tb': traceback.format_exc()[:500],
+            'key': w.api_key[:20] + '...',
+            'model': w.model
+        }
 
 
 @app.route('/health')
